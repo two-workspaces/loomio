@@ -1,0 +1,7 @@
+{
+  "name": "Loomio",
+  "short_name": "Loomio",
+  "description": "Group discussions, proposals and votes, with a Postgres database",
+  "category": "Other",
+  "image": "https://raw.githubusercontent.com/two-workspaces/loomio/main/icon.svg"
+}

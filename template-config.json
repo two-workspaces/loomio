@@ -1,0 +1,193 @@
+{
+  "buckets": {},
+  "services": {
+    "08106f65-55c7-4705-983e-b7c484584dbc": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/loomio/main/icon.svg",
+      "name": "Loomio",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/loomio",
+        "rootDirectory": null
+      },
+      "deploy": {
+        "healthcheckPath": "/up",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10,
+        "requiredMountPath": "/data"
+      },
+      "volumeMounts": {
+        "fa85b3bd-3207-4f08-8b77-f0e05fdc75c4": {
+          "mountPath": "/data"
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8080": {
+            "port": 8080
+          }
+        },
+        "tcpProxies": {}
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "8080",
+          "description": "Port Loomio's web server listens on; leave it at 8080.",
+          "isOptional": false
+        },
+        "CANONICAL_HOST": {
+          "defaultValue": "${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Host name people open, without https://. On a custom domain set your own host name here.",
+          "isOptional": false
+        },
+        "SITE_NAME": {
+          "defaultValue": "Loomio",
+          "description": "Name shown in the app and in e-mails.",
+          "isOptional": false
+        },
+        "ADMIN_EMAIL": {
+          "defaultValue": "admin@example.com",
+          "description": "E-mail address the administrator signs in with, used on the first boot only.",
+          "isOptional": false
+        },
+        "ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789\")}}",
+          "description": "The administrator's password, generated at deploy and set on the first boot only. Change it later in Loomio.",
+          "isOptional": false
+        },
+        "FEATURES_DISABLE_CREATE_USER": {
+          "defaultValue": "true",
+          "description": "true: only invited people can make an account. Set false to let anyone with the address sign up.",
+          "isOptional": false
+        },
+        "FEATURES_DISABLE_CREATE_GROUP": {
+          "defaultValue": "true",
+          "description": "true: only administrators can start a new organization. Set false to let every member do it.",
+          "isOptional": false
+        },
+        "LOOMIO_RESTRICT_EXPLORE_TO_SIGNED_IN_USERS": {
+          "defaultValue": "true",
+          "description": "true: visitors can't list this server's groups. Set false to let them see the open and closed ones.",
+          "isOptional": false
+        },
+        "FILE_UPLOAD_MAX_MB": {
+          "defaultValue": "100",
+          "description": "Largest file people can upload, in megabytes. Files are kept on this service's volume.",
+          "isOptional": false
+        },
+        "SECRET_KEY_BASE": {
+          "defaultValue": "${{secret(64, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Signs sessions and file links, generated at deploy. Changing it signs everyone out and breaks file links.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "The bundled Postgres on the private network; leave as is.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "${{Redis.REDIS_URL}}",
+          "description": "The bundled Redis (cache and live updates) on the private network; leave as is.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "Gives database creation and later upgrades time to finish before the site answers.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Lets requests and background jobs finish on a redeploy.",
+          "isOptional": false
+        }
+      }
+    },
+    "f702d679-85c6-437a-9145-6ba3d578d602": {
+      "icon": "https://devicons.railway.com/i/postgresql.svg",
+      "name": "Postgres",
+      "build": {},
+      "source": {
+        "image": "postgres:17.12-alpine"
+      },
+      "deploy": {
+        "requiredMountPath": "/var/lib/postgresql/data",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10,
+        "startCommand": "/bin/sh -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); case \"$m\" in \"\"|max) m=8000000000;; esac; sb=$((m / 1048576 / 8)); [ $sb -gt 128 ] && sb=128; [ $sb -lt 32 ] && sb=32; exec docker-entrypoint.sh postgres -c shared_buffers=${sb}MB -c max_wal_size=256MB'"
+      },
+      "volumeMounts": {
+        "313a44dd-e0ed-4fce-9ab7-e9b5ca8f06a2": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "variables": {
+        "POSTGRES_USER": {
+          "defaultValue": "postgres",
+          "description": "Private database user.",
+          "isOptional": false
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Database password, generated at deploy.",
+          "isOptional": false
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "loomio",
+          "description": "Database created on the first boot.",
+          "isOptional": false
+        },
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata",
+          "description": "Data directory: a folder inside the volume (the volume root holds lost+found).",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{POSTGRES_DB}}",
+          "description": "Connection string on the private network.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Lets Postgres shut down cleanly on a redeploy.",
+          "isOptional": false
+        }
+      }
+    },
+    "08f1e6ac-5ef0-49ee-80df-b028aeb4106f": {
+      "icon": "https://devicons.railway.com/i/redis.svg",
+      "name": "Redis",
+      "build": {},
+      "source": {
+        "image": "redis:8.12.2-alpine"
+      },
+      "deploy": {
+        "startCommand": "/bin/sh -c 'exec docker-entrypoint.sh redis-server --requirepass \"$REDIS_PASSWORD\" --save \"\" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru'",
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "volumeMounts": {},
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "variables": {
+        "REDIS_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Password, generated.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "redis://default:${{REDIS_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:6379",
+          "description": "Connection URL on the private network.",
+          "isOptional": false
+        }
+      }
+    }
+  }
+}

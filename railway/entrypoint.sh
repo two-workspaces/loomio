@@ -133,7 +133,10 @@ export TRIAL_MAX_UPLOAD_BYTES="${TRIAL_MAX_UPLOAD_BYTES:-$((FILE_UPLOAD_MAX_MB *
 # One Puma process with threads serves a group of this size; upstream's "auto" would start one
 # process of ~300 MB per CPU core, and Railway's machines have dozens.
 export WEB_CONCURRENCY="${WEB_CONCURRENCY:-0}"
-export MAX_THREADS="${MAX_THREADS:-5}"
+if [ "$mem_mb" -gt 0 ] && [ "$mem_mb" -lt 1900 ]; then default_threads=3; else default_threads=5; fi
+export MAX_THREADS="${MAX_THREADS:-$default_threads}"
+# libvips (image previews) would start a thread per CPU core as well, each with its own buffers.
+export VIPS_CONCURRENCY="${VIPS_CONCURRENCY:-2}"
 # Web threads, live-update threads and the worker's pools each need their own connection
 # (max_connections). The rest notices within ~15 seconds that Postgres was restarted; without it
 # background jobs wait up to five minutes on a connection to the container that is gone.

@@ -134,12 +134,22 @@ export TRIAL_MAX_UPLOAD_BYTES="${TRIAL_MAX_UPLOAD_BYTES:-$((FILE_UPLOAD_MAX_MB *
 # process of ~300 MB per CPU core, and Railway's machines have dozens.
 export WEB_CONCURRENCY="${WEB_CONCURRENCY:-0}"
 export MAX_THREADS="${MAX_THREADS:-5}"
-# Web threads, live-update threads and the worker's pools each need their own connection.
-case "$DATABASE_URL" in
-  *max_connections=*|*pool=*) ;;
-  *\?*) DATABASE_URL="$DATABASE_URL&max_connections=20" ;;
-  *) DATABASE_URL="$DATABASE_URL?max_connections=20" ;;
-esac
+# Web threads, live-update threads and the worker's pools each need their own connection
+# (max_connections). The rest notices within ~15 seconds that Postgres was restarted; without it
+# background jobs wait up to five minutes on a connection to the container that is gone.
+add_db_option() {
+  case "$DATABASE_URL" in
+    *[?\&]"$1"=*) ;;
+    *\?*) DATABASE_URL="$DATABASE_URL&$1=$2" ;;
+    *) DATABASE_URL="$DATABASE_URL?$1=$2" ;;
+  esac
+}
+add_db_option max_connections 20
+add_db_option connect_timeout 5
+add_db_option keepalives_idle 10
+add_db_option keepalives_interval 5
+add_db_option keepalives_count 2
+add_db_option tcp_user_timeout 15000
 export DATABASE_URL
 
 # --- wait_for db|redis: retry until it answers, behind a notice page after a few tries

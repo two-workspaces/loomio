@@ -3,8 +3,10 @@
 #   Thruster + Puma on $PORT   the web app, live updates (/cable) and collaborative editing
 #                              (/collab_server), as upstream's "app" container
 #   Solid Queue                background jobs: notifications, closing polls, e-mail, search index
-#   hotcell                    image, PDF and video previews, apart from the app's secrets
 # They share uploaded files, and a Railway volume belongs to one service, so they share one.
+# Upstream's optional third container, "hotcell" (image, PDF and video previews in a sandbox),
+# refuses to start on Railway's machines: it wants kernel.yama.ptrace_scope=1, which a container
+# can't set. Without it Loomio makes previews inside the app, as it did before 3.18.
 # It starts as root only to prepare the volume. Anything that would stop it at startup shows
 # a notice page on $PORT instead, so the deploy doesn't restart in a loop.
 set -u
@@ -79,7 +81,7 @@ mem_mb=0
 case "$limit" in ''|max) ;; *[!0-9]*) ;; *) mem_mb=$((limit / 1024 / 1024)) ;; esac
 floor="${LOOMIO_MIN_MEMORY_MB:-900}"
 if [ "$mem_mb" -gt 0 ] && [ "$mem_mb" -lt "$floor" ] 2>/dev/null; then
-  notice "not enough memory" "This service has ${mem_mb} MB of memory; Loomio (web app, background worker and file previews in one service) needs at least ${floor} MB.
+  notice "not enough memory" "This service has ${mem_mb} MB of memory; Loomio (web app and background worker in one service) needs at least ${floor} MB.
 Raise the memory limit in the service's settings (or remove it), then redeploy."
 fi
 
@@ -184,11 +186,6 @@ rm -f /tmp/setup.log
 stop_notice
 [ -n "${SMTP_SERVER:-}" ] || log "SMTP_SERVER is not set: no e-mail is sent. Let people in with one-time links: Admin > Users > Sign in as."
 
-# --- file previews: no secrets, no access to the app's files; the first to go if memory runs out
-install -d -o 10001 -g 10001 -m 0750 /run/hotcell/active_storage
-install -d -o 10001 -g 10001 -m 0700 /tmp/hotcell
-export HOTCELL_ROOT=/run/hotcell HOTCELL_GROUP=10001
-
 # keep NAME COMMAND...: run it in the background and start it again if it ever ends
 keep() {
   local name=$1 score=$2
@@ -210,17 +207,11 @@ keep() {
   PIDS+=($!)
 }
 
-log "starting the web app on port $PORT (${MAX_THREADS} threads), the background worker and file previews"
+log "starting the web app on port $PORT (${MAX_THREADS} threads) and the background worker"
 # Thruster ends when Puma does, and the container with it; Railway then restarts it.
 env HTTP_PORT="$PORT" TARGET_PORT=3000 "${AS_APP[@]}" bundle exec thrust puma -C config/puma.rb &
 web=$!
 PIDS=("$web")
-keep "the file preview process" 800 \
-  env -i PATH="$PATH" LANG=C.UTF-8 GEM_HOME="$GEM_HOME" HOME=/tmp/hotcell TMPDIR=/tmp/hotcell MALLOC_ARENA_MAX=2 \
-  BUNDLE_GEMFILE=/loomio/hotcell/Gemfile BUNDLE_PATH=/loomio/hotcell/bundle BUNDLE_WITHOUT=development \
-  OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=8 HOTCELL_DIR=/run/hotcell/active_storage \
-  HOTCELL_CONFIG="$R/hotcell_config.rb" HOTCELL_OPERATIONS=/loomio/hotcell/operations \
-  setpriv --reuid=10001 --regid=10001 --clear-groups bundle exec hotcell
 # async: all of the worker's pools as threads of one process instead of six processes
 keep "the background worker" 300 "${AS_APP[@]}" bundle exec bin/jobs start --mode async
 

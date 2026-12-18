@@ -3,5 +3,6 @@
   "short_name": "Loomio",
   "description": "Group discussions, proposals and votes, with a Postgres database",
   "category": "Other",
-  "image": "https://raw.githubusercontent.com/two-workspaces/loomio/main/icon.svg"
+  "image": "https://raw.githubusercontent.com/two-workspaces/loomio/main/icon.svg",
+  "id": "5eee7807-8a25-41bb-a960-9a056932078d"
 }

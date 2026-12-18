@@ -2,11 +2,9 @@
 # Bump the tag to upgrade: database migrations run on the next boot.
 FROM loomio/loomio:3.19.1
 
-# The web app and the background worker run as this user; uploaded images, PDFs and videos
-# are processed by upstream's "hotcell" as a third user (10001, created in their image) that
-# can read neither the app's secrets nor its files.
+# The web app and the background worker run as this user; upstream's image runs them as root.
 RUN groupadd --gid 1000 loomio && \
-    useradd --uid 1000 --gid 1000 --groups 10001 --home-dir /tmp --no-create-home --shell /usr/sbin/nologin loomio && \
+    useradd --uid 1000 --gid 1000 --home-dir /tmp --no-create-home --shell /usr/sbin/nologin loomio && \
     chown -R loomio:loomio /loomio/tmp && \
     rm -rf /loomio/storage && ln -s /data/storage /loomio/storage && \
     rm -rf /loomio/public/files && ln -s /data/files /loomio/public/files && \

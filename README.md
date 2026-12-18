@@ -21,7 +21,7 @@ Nobody but an administrator can do this. Whoever opens the link is signed in as 
 
 **E-mail.** For invitations, notifications and password resets set `SMTP_SERVER`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH` (for example `plain`) and `NOTIFICATIONS_EMAIL_ADDRESS` (the sender); add `SMTP_USE_SSL=1` for port 465. Railway opens outbound SMTP on the Pro plan and above only. Loomio can also receive replies by e-mail through a separate mail server on port 25; Railway doesn't offer that port, so it is left out. People answer on the website.
 
-**What visitors can see.** New groups are Secret unless you choose otherwise: strangers can't see that they exist. Anyone with its address can read a Closed group's name and description, and everything public in an Open group. Visitors can't list the groups on your server unless you set `LOOMIO_RESTRICT_EXPLORE_TO_SIGNED_IN_USERS` to `false`.
+**What visitors can see.** Groups you make in the app are Secret unless you choose otherwise: strangers can't see that they exist. (Groups made through the API without a privacy setting are Closed.) Anyone with its address can read a Closed group's name and description, and everything public in an Open group. Visitors can't list the groups on your server unless you set `LOOMIO_RESTRICT_EXPLORE_TO_SIGNED_IN_USERS` to `false`.
 
 ## Common Use Cases
 

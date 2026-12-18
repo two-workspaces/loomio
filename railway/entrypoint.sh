@@ -170,7 +170,8 @@ wait_for redis
 log "Postgres and Redis answer (${users:-0} accounts)"
 
 # --- create or migrate the database, and the administrator on the first boot
-"${AS_APP[@]}" bundle exec rake railway:setup > >(tee /tmp/setup.log >&2) 2>&1 &
+# (error: at warn, Rails prints hundreds of lines about upstream's load order here)
+env RAILS_LOG_LEVEL=error "${AS_APP[@]}" bundle exec rake railway:setup > >(tee /tmp/setup.log >&2) 2>&1 &
 setup=$!
 PIDS=("$setup")
 wait "$setup"

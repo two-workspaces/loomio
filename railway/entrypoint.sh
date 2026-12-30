@@ -137,6 +137,12 @@ if [ "$mem_mb" -gt 0 ] && [ "$mem_mb" -lt 1900 ]; then default_threads=3; else d
 export MAX_THREADS="${MAX_THREADS:-$default_threads}"
 # libvips (image previews) would start a thread per CPU core as well, each with its own buffers.
 export VIPS_CONCURRENCY="${VIPS_CONCURRENCY:-2}"
+# jemalloc keeps the memory of Loomio's many threads from fragmenting. Upstream's own start
+# script preloads it since 3.23 (which no longer sets MALLOC_ARENA_MAX), and this one replaces it.
+if [ -z "${LD_PRELOAD+x}" ]; then
+  LD_PRELOAD=$(find /usr/lib -name libjemalloc.so.2 -print -quit)
+  if [ -n "$LD_PRELOAD" ]; then export LD_PRELOAD; else unset LD_PRELOAD; fi
+fi
 # Web threads, live-update threads and the worker's pools each need their own connection
 # (max_connections). The rest notices within ~15 seconds that Postgres was restarted; without it
 # background jobs wait up to five minutes on a connection to the container that is gone.

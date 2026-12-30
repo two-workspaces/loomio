@@ -53,6 +53,7 @@ Nobody but an administrator can do this. Whoever opens the link is signed in as 
 - **Switches:** `false`, `0`, `no`, `off` and an empty value all turn a Loomio switch off here. In plain Loomio any value turns it on.
 - **Memory:** the Loomio service uses about 0.5 GB at rest and 0.7 GB under load, and needs a limit of 1 GB or more; under 900 MB it shows a notice page instead of starting. Postgres uses about 0.1 GB and Redis 0.05 GB. Tested with every service capped at 1 GB, and Postgres and Redis at 0.5 GB, under load with no out-of-memory kill. Altogether expect about 0.6–0.9 GB, roughly $7–10 a month on Railway's usage pricing.
 - **Upgrades:** the template pins a Loomio release. New releases are tested and pushed to the template's repository, and Railway offers them to your deploys as an update; migrations run on the next boot.
+- **Upgrading from 3.19:** make a backup of the Postgres volume first. The upgrade changes the database, and Loomio 3.19 can't add comments or show tasks on it afterwards. Then look through **Admin > Users** for administrators you don't recognize: before 3.22.0, a new member could [make themselves one through a comment](https://github.com/loomio/loomio/security/advisories/GHSA-23qx-fm5r-fc36). Tasks are called checklists now, and the due date and reminder of an open task are written in its text. Polls made through the API stay drafts unless you send `open_now: true`.
 
 ## Why Deploy Loomio on Railway?
 
